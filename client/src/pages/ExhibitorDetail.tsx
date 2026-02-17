@@ -737,7 +737,7 @@ export default function ExhibitorDetail() {
                 const isPaid = isPaidVoucher(voucher);
                 const hasPositions = voucher.order_positions && voucher.order_positions.length > 0;
                 const isExpanded = expandedVouchers[voucher.id] || false;
-                const isCollapsible = isPaid && (hasPositions || claimed > 0);
+                const isCollapsible = hasPositions || claimed > 0;
 
                 return (
                   <Card key={voucher.id} className="p-4" data-testid={`card-voucher-${voucher.id}`}>
@@ -747,9 +747,11 @@ export default function ExhibitorDetail() {
                           <Badge variant={isFree ? "secondary" : "default"} className="text-xs" data-testid={`badge-ticket-type-${voucher.id}`}>
                             {isFree ? "Free" : "Paid"}
                           </Badge>
-                          <Badge variant="outline" className="text-xs">
-                            {badgeLabel}
-                          </Badge>
+                          {badgeLabel.toLowerCase() !== "free" && (
+                            <Badge variant="outline" className="text-xs">
+                              {badgeLabel}
+                            </Badge>
+                          )}
                           <span className="text-sm font-medium text-foreground">
                             {itemName}
                           </span>
