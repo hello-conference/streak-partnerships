@@ -32,6 +32,7 @@ interface BoxListProps {
 
 export function BoxList({ boxes, pipeline, prevYearStats = {} }: BoxListProps) {
   const org: PretixOrg = pipeline.name?.includes(" NL") ? "nl" : "be";
+  const comparisonYear = Number(pipeline.name?.match(/^Partners (\d{4}) /)?.[1]) - 1;
   const [expandedSection, setExpandedSection] = useState<number | null>(1);
   const [expandedPartnershipLevels, setExpandedPartnershipLevels] = useState<Record<string, boolean>>({
     "Ultimate": false,
@@ -332,7 +333,7 @@ export function BoxList({ boxes, pipeline, prevYearStats = {} }: BoxListProps) {
                             </div>
                             {prevPartnershipStats && (
                               <div className="text-xs text-muted-foreground/70">
-                                2025: {formatCurrency(prevPartnershipStats.total)}
+                                {comparisonYear}: {formatCurrency(prevPartnershipStats.total)}
                               </div>
                             )}
                           </div>

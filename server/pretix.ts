@@ -1,8 +1,10 @@
+import { PRETIX_EVENT_SLUGS, type PretixOrg } from "@shared/pretix-config";
+
 const PRETIX_BASE = "https://pretix.eu/api/v1";
 const KNIGHT_TICKET_PRICE = "775.00";
 const KNIGHT_TICKET_MAX_USAGES = 20;
 
-export type PretixOrg = "be" | "nl";
+export type { PretixOrg } from "@shared/pretix-config";
 
 interface PretixOrgConfig {
   organizer: string;
@@ -15,24 +17,23 @@ interface PretixOrgConfig {
 const ORG_CONFIGS: Record<PretixOrg, PretixOrgConfig> = {
   be: {
     organizer: "techorama-be",
-    event: "2026",
+    event: PRETIX_EVENT_SLUGS.be,
     apiKeyEnv: "PRETIX_API_KEY",
-    freeItemId: 907413,
-    partnerItemId: 907414,
+    freeItemId: null,
+    partnerItemId: null,
   },
   nl: {
     organizer: "techorama-nl",
-    event: "2026",
+    event: PRETIX_EVENT_SLUGS.nl,
     apiKeyEnv: "PRETIX_API_KEY_NL",
     freeItemId: null,
     partnerItemId: null,
   },
 };
 
-const nlItemCache: { freeItemId: number | null; partnerItemId: number | null; loaded: boolean } = {
-  freeItemId: null,
-  partnerItemId: null,
-  loaded: false,
+const itemIdCache: Record<PretixOrg, { freeItemId: number | null; partnerItemId: number | null; loaded: boolean }> = {
+  be: { freeItemId: null, partnerItemId: null, loaded: false },
+  nl: { freeItemId: null, partnerItemId: null, loaded: false },
 };
 
 export function getOrgConfig(org: PretixOrg): PretixOrgConfig {
@@ -44,8 +45,9 @@ export async function getResolvedItemIds(org: PretixOrg): Promise<{ freeItemId: 
   if (config.freeItemId && config.partnerItemId) {
     return { freeItemId: config.freeItemId, partnerItemId: config.partnerItemId };
   }
-  if (org === "nl" && nlItemCache.loaded && nlItemCache.freeItemId && nlItemCache.partnerItemId) {
-    return { freeItemId: nlItemCache.freeItemId, partnerItemId: nlItemCache.partnerItemId };
+  const cachedItemIds = itemIdCache[org];
+  if (cachedItemIds.loaded && cachedItemIds.freeItemId && cachedItemIds.partnerItemId) {
+    return { freeItemId: cachedItemIds.freeItemId, partnerItemId: cachedItemIds.partnerItemId };
   }
   const items = await listItems(org);
   let freeId: number | null = null;
@@ -75,11 +77,9 @@ export async function getResolvedItemIds(org: PretixOrg): Promise<{ freeItemId: 
   if (!freeId || !partnerId) {
     throw new Error(`Could not find free/partner item IDs for ${org.toUpperCase()} org. Items found: ${items.map((i: any) => { const n = typeof i.name === "object" ? (i.name.en || Object.values(i.name)[0]) : i.name; return `${i.id}:${n}`; }).join(", ")}`);
   }
-  if (org === "nl") {
-    nlItemCache.freeItemId = freeId;
-    nlItemCache.partnerItemId = partnerId;
-    nlItemCache.loaded = true;
-  }
+  cachedItemIds.freeItemId = freeId;
+  cachedItemIds.partnerItemId = partnerId;
+  cachedItemIds.loaded = true;
   return { freeItemId: freeId, partnerItemId: partnerId };
 }
 

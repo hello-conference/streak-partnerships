@@ -43,19 +43,32 @@ export default function PipelineDetail() {
   const { data: ticketSummary } = useTicketSummary(pretixOrg);
   const [search, setSearch] = useState("");
 
-  const prevYearPipelineKey = useMemo(() => {
-    if (!allPipelines || !pipeline) return null;
-    // Extract the country code from current pipeline (e.g., "Partners 2026 BE" -> "BE")
-    const currentName = pipeline.name || "";
-    const countryMatch = currentName.match(/Partners \d{4} (\w+)$/);
-    if (!countryMatch) return null;
-    const country = countryMatch[1];
-    // Find previous year pipeline for same country
-    const prevYearPipeline = allPipelines.find(p => p.name === `Partners 2025 ${country}`);
-    return prevYearPipeline?.key || null;
-  }, [allPipelines, pipeline]);
+  const pipelineYear = Number(pipeline?.name?.match(/^Partners (\d{4}) /)?.[1]);
+  const comparisonYear = Number.isFinite(pipelineYear) ? pipelineYear - 1 : null;
+  const countryCode = pipeline?.name?.match(/^Partners \d{4} (\w+)$/)?.[1] || null;
 
-  const { data: prevYearBoxes } = usePipelineBoxes(prevYearPipelineKey);
+  const comparisonPipelineKey = useMemo(() => {
+    if (!allPipelines || !pipeline) return null;
+    if (!comparisonYear || !countryCode) return null;
+    const comparisonPipeline = allPipelines.find(p => p.name === `Partners ${comparisonYear} ${countryCode}`);
+    return comparisonPipeline?.key || null;
+  }, [allPipelines, pipeline, comparisonYear, countryCode]);
+
+  const { data: comparisonBoxes } = usePipelineBoxes(comparisonPipelineKey);
+
+  const isBe2027Pipeline = pipeline?.name === "Partners 2027 BE";
+  const revenue2025Key = useMemo(() => (
+    isBe2027Pipeline
+      ? allPipelines?.find(p => p.name === "Partners 2025 BE")?.key || null
+      : null
+  ), [allPipelines, isBe2027Pipeline]);
+  const revenue2026Key = useMemo(() => (
+    isBe2027Pipeline
+      ? allPipelines?.find(p => p.name === "Partners 2026 BE")?.key || null
+      : null
+  ), [allPipelines, isBe2027Pipeline]);
+  const { data: revenue2025Boxes, isLoading: isRevenue2025Loading } = usePipelineBoxes(revenue2025Key);
+  const { data: revenue2026Boxes, isLoading: isRevenue2026Loading } = usePipelineBoxes(revenue2026Key);
 
   const getPartnershipCardColor = (partnership: string): string => {
     switch (partnership) {
@@ -137,7 +150,6 @@ export default function PipelineDetail() {
       const price = getPrice(box);
       if (price) {
         confirmedStats[partnership].total += price;
-        totalConfirmedRevenue += price;
       }
       
       // Track last added partner (use lastUpdatedTimestamp as it reflects when box moved to current stage)
@@ -151,12 +163,17 @@ export default function PipelineDetail() {
     }
   });
 
-  // Calculate previous year stats for comparison
-  const prevYearStats: Record<string, { count: number; total: number }> = {};
-  let totalPrevYearRevenue = 0;
+  const getConfirmedRevenue = (yearBoxes: any[] | undefined): number => (
+    yearBoxes?.reduce((total, box) => (
+      getPartnershipValue(box) ? total + (getPrice(box) || 0) : total
+    ), 0) || 0
+  );
+  totalConfirmedRevenue = getConfirmedRevenue(boxes);
 
-  if (prevYearBoxes && prevYearBoxes.length > 0) {
-    prevYearBoxes.forEach((box: any) => {
+  // Partnership comparisons use only the immediately preceding year's pipeline.
+  const prevYearStats: Record<string, { count: number; total: number }> = {};
+  if (comparisonBoxes && comparisonBoxes.length > 0) {
+    comparisonBoxes.forEach((box: any) => {
       const partnership = getPartnershipValue(box);
       if (partnership) {
         if (!prevYearStats[partnership]) {
@@ -166,11 +183,12 @@ export default function PipelineDetail() {
         const price = getPrice(box);
         if (price) {
           prevYearStats[partnership].total += price;
-          totalPrevYearRevenue += price;
         }
       }
     });
   }
+  const total2025Revenue = getConfirmedRevenue(revenue2025Boxes);
+  const total2026Revenue = getConfirmedRevenue(revenue2026Boxes);
 
   const formatEuro = (value: number): string => {
     return new Intl.NumberFormat('de-DE', {
@@ -198,7 +216,9 @@ export default function PipelineDetail() {
               {pipeline.name?.includes(" NL") && <CountryFlag country="NL" />}
               <h1 className="text-3xl font-bold tracking-tight text-foreground" data-testid="text-pipeline-title">{pipeline.name}</h1>
             </div>
-            <p className="text-muted-foreground max-w-2xl">Manage your deals and track progress compared to the partnerships in 2025.</p>
+            <p className="text-muted-foreground max-w-2xl">
+              Manage your deals and compare partnership results with {comparisonYear ?? "the previous year"}.
+            </p>
           </div>
           <Button 
             variant="outline" 
@@ -234,7 +254,7 @@ export default function PipelineDetail() {
                       <div className="text-lg font-bold text-foreground">{stats.count}</div>
                       {prevStats && (
                         <div className="text-xs text-muted-foreground/70 mt-0.5">
-                          2025: {prevStats.count} {countDiff !== 0 && (
+                          {comparisonYear}: {prevStats.count} {countDiff !== 0 && (
                             <span className={countDiff > 0 ? 'text-green-600' : 'text-red-600'}>
                               {countDiff > 0 ? '+' : ''}{countDiff}
                             </span>
@@ -248,7 +268,7 @@ export default function PipelineDetail() {
                       <div>{formatEuro(stats.total)}</div>
                       {prevStats && (
                         <div className="text-xs text-muted-foreground/70 mt-0.5">
-                          2025: {formatEuro(prevStats.total)} {revenueDiff !== 0 && (
+                          {comparisonYear}: {formatEuro(prevStats.total)} {revenueDiff !== 0 && (
                             <span className={revenueDiff > 0 ? 'text-green-600' : 'text-red-600'}>
                               {revenueDiff > 0 ? '+' : ''}{formatEuro(revenueDiff)}
                             </span>
@@ -275,15 +295,30 @@ export default function PipelineDetail() {
               })}
               <Card className="p-3 bg-primary/10 border border-primary/20">
                 <div className="text-xs font-medium text-primary mb-2">Total Revenue</div>
-                <div className="text-lg font-bold text-primary">{formatEuro(totalConfirmedRevenue)}</div>
-                {totalPrevYearRevenue > 0 && (
-                  <div className="text-xs text-primary/70 mt-1">
-                    2025: {formatEuro(totalPrevYearRevenue)} {totalConfirmedRevenue - totalPrevYearRevenue !== 0 && (
-                      <span className={totalConfirmedRevenue - totalPrevYearRevenue > 0 ? 'text-green-600' : 'text-red-600'}>
-                        {totalConfirmedRevenue - totalPrevYearRevenue > 0 ? '+' : ''}{formatEuro(Math.abs(totalConfirmedRevenue - totalPrevYearRevenue))}
-                      </span>
-                    )}
+                {isBe2027Pipeline ? (
+                  <div className="space-y-1 text-xs text-primary/80">
+                    <div className="flex justify-between gap-2">
+                      <span>2025</span>
+                      <span>{isRevenue2025Loading ? "…" : formatEuro(total2025Revenue)}</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span>2026</span>
+                      <span>{isRevenue2026Loading ? "…" : formatEuro(total2026Revenue)}</span>
+                    </div>
+                    <div className="flex justify-between gap-2 border-t border-primary/20 pt-1 font-bold text-primary">
+                      <span>2027</span>
+                      <span>{formatEuro(totalConfirmedRevenue)}</span>
+                    </div>
                   </div>
+                ) : (
+                  <>
+                    <div className="text-lg font-bold text-primary">{formatEuro(totalConfirmedRevenue)}</div>
+                    {comparisonYear && prevYearStats && Object.keys(prevYearStats).length > 0 && (
+                  <div className="text-xs text-primary/70 mt-1">
+                        {comparisonYear}: {formatEuro(getConfirmedRevenue(comparisonBoxes))}
+                  </div>
+                    )}
+                  </>
                 )}
               </Card>
             </div>

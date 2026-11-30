@@ -25,17 +25,17 @@ function CountryFlag({ country }: { country: "BE" | "NL" }) {
   );
 }
 
-const BE_PIPELINE_KEY = "agxzfm1haWxmb29nYWVyMwsSDE9yZ2FuaXphdGlvbiIMdGVjaG9yYW1hLmJlDAsSCFdvcmtmbG93GICApZrW4vgKDA";
+const BE_PIPELINE_KEY = "agxzfm1haWxmb29nYWVyMwsSDE9yZ2FuaXphdGlvbiIMdGVjaG9yYW1hLmJlDAsSCFdvcmtmbG93GICAlfjU-_IIDA";
 const NL_PIPELINE_KEY = "agxzfm1haWxmb29nYWVyMwsSDE9yZ2FuaXphdGlvbiIMdGVjaG9yYW1hLm5sDAsSCFdvcmtmbG93GICAparQocgLDA";
 
 const pipelines = [
   {
     id: BE_PIPELINE_KEY,
-    name: "Partners 2026 BE",
+    name: "Partners 2027 BE",
     country: "Belgium",
     flag: "BE",
     status: "active",
-    description: "Manage partnership deals for Techorama Belgium 2026"
+    description: "Manage partnership deals for Techorama Belgium 2027"
   },
   {
     id: NL_PIPELINE_KEY,

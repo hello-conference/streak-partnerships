@@ -1,0 +1,1 @@
+- [Pretix event access](pretix-event-access.md) — New event setup needs event-level API permissions and item IDs discovered from that event.

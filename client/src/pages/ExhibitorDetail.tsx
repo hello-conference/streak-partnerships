@@ -2,6 +2,7 @@ import { Shell } from "@/components/layout/Shell";
 import { useRoute } from "wouter";
 import { Link } from "wouter";
 import { useExhibitorById, usePretixItems, useEmailLogs, useCreateEmailLog, type PretixOrg } from "@/hooks/use-pretix";
+import { PRETIX_EVENT_SLUGS } from "@shared/pretix-config";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -100,7 +101,7 @@ function getPartnershipBadgeColor(level: string): string {
 
 function getPretixPortalUrl(org: PretixOrg): string {
   const organizer = org === "nl" ? "techorama-nl" : "techorama-be";
-  return `https://pretix.eu/${organizer}/2026/`;
+  return `https://pretix.eu/${organizer}/${PRETIX_EVENT_SLUGS[org]}/`;
 }
 
 function buildEmailBody(
@@ -118,7 +119,7 @@ function buildEmailBody(
 
   const contactEmail = org === "nl" ? "tickets@techorama.nl" : "tickets@techorama.be";
 
-  const redeemBaseUrl = `https://pretix.eu/${org === "nl" ? "techorama-nl" : "techorama-be"}/2026/redeem?voucher=`;
+  const redeemBaseUrl = `${portalUrl}redeem?voucher=`;
 
   const voucherLines = vouchers.map((v: any) => {
     const label = getItemBadgeLabel(v.item, itemsMap);
@@ -139,7 +140,7 @@ function buildEmailBody(
 
   return `${greeting},
 
-Thank you for your ${partnershipLevel ? partnershipLevel + " " : ""}partnership with Techorama ${country} 2026!
+Thank you for your ${partnershipLevel ? partnershipLevel + " " : ""}partnership with Techorama ${country} ${PRETIX_EVENT_SLUGS[org]}!
 
 As part of your partnership package, we have set up your exhibitor account on our ticketing platform (Pretix). Below you will find your access credentials, voucher codes to claim your included tickets, and lead scanning instructions.
 
@@ -202,7 +203,7 @@ function SendTicketEmailDialog({
 
   const contactFirstName = defaultContactName?.split(" ")[0] || null;
 
-  const subject = `Techorama ${org === "nl" ? "Netherlands" : "Belgium"} 2026 - Your Exhibitor Access, Ticket Vouchers and Lead Scanning Info (${exhibitorName})`;
+  const subject = `Techorama ${org === "nl" ? "Netherlands" : "Belgium"} ${PRETIX_EVENT_SLUGS[org]} - Your Exhibitor Access, Ticket Vouchers and Lead Scanning Info (${exhibitorName})`;
 
   const body = useMemo(
     () => buildEmailBody(exhibitorName, accessCode, vouchers, itemsMap, partnershipLevel, org, contactFirstName),
@@ -316,7 +317,7 @@ function buildLeadScanEmailBody(
 
   return `${greeting},
 
-You are receiving this email because you have been registered as an attendee for Techorama ${country} 2026 as part of the ${exhibitorName} partnership.
+You are receiving this email because you have been registered as an attendee for Techorama ${country} ${PRETIX_EVENT_SLUGS[org]} as part of the ${exhibitorName} partnership.
 
 As a partner attendee, you have access to the lead scanning functionality at Techorama. Lead scanning allows you to capture contact details of attendees who visit your booth by scanning their badge QR code.
 
@@ -393,7 +394,7 @@ function SendLeadScanEmailDialog({
 
   const [recipients, setRecipients] = useState<string[]>(allRecipients);
 
-  const subject = `Techorama ${org === "nl" ? "Netherlands" : "Belgium"} 2026 - Lead Scanning Info for ${exhibitorName}`;
+  const subject = `Techorama ${org === "nl" ? "Netherlands" : "Belgium"} ${PRETIX_EVENT_SLUGS[org]} - Lead Scanning Info for ${exhibitorName}`;
 
   const body = useMemo(
     () => buildLeadScanEmailBody(exhibitorName, accessCode, org, contactFirstName),

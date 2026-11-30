@@ -4,7 +4,7 @@ import { usePipelines } from "@/hooks/use-pipelines";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Shell } from "@/components/layout/Shell";
 
-const PARTNER_2026_NAME = "Partners 2026 BE";
+const PARTNER_2027_NAME = "Partners 2027 BE";
 
 export default function Home() {
   const [, setLocation] = useLocation();
@@ -12,7 +12,7 @@ export default function Home() {
 
   useEffect(() => {
     if (pipelines && pipelines.length > 0) {
-      const targetPipeline = pipelines.find(p => p.name === PARTNER_2026_NAME);
+      const targetPipeline = pipelines.find(p => p.name === PARTNER_2027_NAME);
       if (targetPipeline) {
         setLocation(`/pipelines/${targetPipeline.key}`);
       }
@@ -41,7 +41,7 @@ export default function Home() {
   return (
     <Shell>
       <div className="p-8 text-center">
-        <p className="text-muted-foreground">Loading Partners 2026 BE...</p>
+        <p className="text-muted-foreground">Loading Partners 2027 BE...</p>
       </div>
     </Shell>
   );
