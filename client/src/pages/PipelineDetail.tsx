@@ -267,11 +267,16 @@ export default function PipelineDetail() {
 
                 return (
                   <Card key={partnership} className={`p-3 ${getPartnershipCardColor(partnership)}`}>
-                    <div className="text-xs font-medium text-muted-foreground mb-2">{partnership}</div>
-                    
-                    {/* Partner Count */}
-                    <div className="mb-2">
-                      <div className="text-lg font-bold text-foreground">{stats.count}</div>
+                    <div className="flex items-start justify-between gap-2 mb-2">
+                      <div className="text-sm font-semibold text-foreground">{partnership}</div>
+                      <div className="shrink-0 text-right">
+                        <div className="text-3xl leading-none font-bold text-foreground">{stats.count}</div>
+                        <div className="mt-1 text-[10px] text-muted-foreground">partners</div>
+                      </div>
+                    </div>
+
+                    {/* Partner Count Comparisons */}
+                    <div className="mb-2 space-y-0.5">
                       {prevStats && (
                         <div className="text-xs text-muted-foreground/70 mt-0.5">
                           {comparisonYear}: {prevStats.count} {countDiff !== 0 && (
