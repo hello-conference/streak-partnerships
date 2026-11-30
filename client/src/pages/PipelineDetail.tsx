@@ -268,7 +268,7 @@ export default function PipelineDetail() {
                 return (
                   <Card key={partnership} className={`p-3 ${getPartnershipCardColor(partnership)}`}>
                     <div className="flex items-start justify-between gap-2 mb-2">
-                      <div className="text-sm font-semibold text-foreground">{partnership}</div>
+                      <div className="text-sm font-semibold text-foreground">{partnership.toUpperCase()}</div>
                       <div className="shrink-0 text-right">
                         <div className="text-3xl leading-none font-bold text-foreground">{stats.count}</div>
                         <div className="mt-1 text-[10px] text-muted-foreground">partners</div>
