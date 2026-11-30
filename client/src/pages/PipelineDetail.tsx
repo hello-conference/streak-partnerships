@@ -187,8 +187,19 @@ export default function PipelineDetail() {
       }
     });
   }
+  const partnerCounts2025: Record<string, number> = {};
+  if (isBe2027Pipeline && revenue2025Boxes) {
+    revenue2025Boxes.forEach((box: any) => {
+      const partnership = getPartnershipValue(box);
+      if (partnership) {
+        partnerCounts2025[partnership] = (partnerCounts2025[partnership] || 0) + 1;
+      }
+    });
+  }
   const total2025Revenue = getConfirmedRevenue(revenue2025Boxes);
   const total2026Revenue = getConfirmedRevenue(revenue2026Boxes);
+  const revenueChange2026 = total2026Revenue - total2025Revenue;
+  const revenueChange2027 = totalConfirmedRevenue - total2026Revenue;
 
   const formatEuro = (value: number): string => {
     return new Intl.NumberFormat('de-DE', {
@@ -198,6 +209,17 @@ export default function PipelineDetail() {
       maximumFractionDigits: 0
     }).format(value);
   };
+
+  const formatSignedEuro = (value: number): string => {
+    const sign = value > 0 ? "+" : value < 0 ? "−" : "";
+    return `${sign}${formatEuro(Math.abs(value))}`;
+  };
+
+  const getDifferenceColor = (value: number): string => (
+    value > 0 ? "text-green-600 dark:text-green-400"
+      : value < 0 ? "text-red-600 dark:text-red-400"
+        : "text-primary/70"
+  );
 
   return (
     <Shell>
@@ -234,13 +256,11 @@ export default function PipelineDetail() {
         </div>
 
         {/* Partnership Stats Cards */}
-        {Object.keys(confirmedStats).length > 0 && (
-          <>
+        <>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
               {["Ultimate", "Platinum", "Gold", "Silver"].map((partnership) => {
-                const stats = confirmedStats[partnership];
+                const stats = confirmedStats[partnership] || { count: 0, total: 0 };
                 const prevStats = prevYearStats[partnership];
-                if (!stats) return null;
 
                 const countDiff = prevStats ? stats.count - prevStats.count : 0;
                 const revenueDiff = prevStats ? stats.total - prevStats.total : 0;
@@ -259,6 +279,11 @@ export default function PipelineDetail() {
                               {countDiff > 0 ? '+' : ''}{countDiff}
                             </span>
                           )}
+                        </div>
+                      )}
+                      {isBe2027Pipeline && (
+                        <div className="text-xs text-muted-foreground/70 mt-0.5">
+                          2025: {isRevenue2025Loading ? "…" : (partnerCounts2025[partnership] || 0)}
                         </div>
                       )}
                     </div>
@@ -305,10 +330,26 @@ export default function PipelineDetail() {
                       <span>2026</span>
                       <span>{isRevenue2026Loading ? "…" : formatEuro(total2026Revenue)}</span>
                     </div>
+                    {!isRevenue2025Loading && !isRevenue2026Loading && (
+                      <div className="flex justify-between gap-2 text-[10px] text-primary/60">
+                        <span>Diff. t.o.v. 2025</span>
+                        <span className={getDifferenceColor(revenueChange2026)}>
+                          {formatSignedEuro(revenueChange2026)}
+                        </span>
+                      </div>
+                    )}
                     <div className="flex justify-between gap-2 border-t border-primary/20 pt-1 font-bold text-primary">
                       <span>2027</span>
                       <span>{formatEuro(totalConfirmedRevenue)}</span>
                     </div>
+                    {!isRevenue2026Loading && (
+                      <div className="flex justify-between gap-2 text-[10px] text-primary/60">
+                        <span>Diff. t.o.v. 2026</span>
+                        <span className={getDifferenceColor(revenueChange2027)}>
+                          {formatSignedEuro(revenueChange2027)}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <>
@@ -364,8 +405,7 @@ export default function PipelineDetail() {
             )}
 
             <Separator className="my-4" />
-          </>
-        )}
+        </>
 
         {/* Filter Bar */}
         <div className="flex flex-col sm:flex-row gap-4">
